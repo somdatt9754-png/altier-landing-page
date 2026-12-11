@@ -120,19 +120,19 @@
     district: o.district || ''
   });
 
-  // ---- Meta Purchase: thank-you page par hi fire hota hai ----
-  // Step 1: browser signals (fbp/fbc/IP/UA) order row par save karo.
-  // Step 2: turant Purchase bhejo — dispatch ka intezaar nahi.
+  // ---- Meta Purchase: SIRF confirm hone par jayega ----
+  // Yahan sirf browser signals (fbp/fbc/IP/UA) order row par save hote hain.
+  // Purchase DB trigger "trg_meta_purchase_confirm" se jata hai,
+  // jab cod_call_status = 'confirmed' hota hai.
   var CAPI_URL = 'https://oljqgaqgxypzvavimkye.supabase.co/functions/v1/meta-capi-purchase';
-  var CAPI_HEADERS = {
-    'Content-Type':'application/json',
-    'apikey':'sb_publishable_2Eidn71dnhfgUEb-VskzSg_Fvl1EjdJ',
-    'Authorization':'Bearer sb_publishable_2Eidn71dnhfgUEb-VskzSg_Fvl1EjdJ'
-  };
   try{
     fetch(CAPI_URL,{
       method:'POST',
-      headers: CAPI_HEADERS,
+      headers:{
+        'Content-Type':'application/json',
+        'apikey':'sb_publishable_2Eidn71dnhfgUEb-VskzSg_Fvl1EjdJ',
+        'Authorization':'Bearer sb_publishable_2Eidn71dnhfgUEb-VskzSg_Fvl1EjdJ'
+      },
       body: JSON.stringify({
         order_id: o.order_id,
         mode: 'store',
@@ -140,17 +140,10 @@
         fbc: (document.cookie.match(/(?:^|; )_fbc=([^;]*)/)||[])[1] || ''
       })
     })
-    .then(function(){
-      return fetch(CAPI_URL,{
-        method:'POST',
-        headers: CAPI_HEADERS,
-        body: JSON.stringify({ order_id: o.order_id, mode: 'send', event_source_url: location.href })
-      });
-    })
     .then(function(r){ return r.json(); })
-    .then(function(j){ console.log('[META CAPI] sent', j); })
-    .catch(function(e){ console.log('[META CAPI] failed', e); });
-  }catch(e){ console.log('[META CAPI] failed', e); }
+    .then(function(j){ console.log('[META CAPI] signals saved', j); })
+    .catch(function(e){ console.log('[META CAPI] store failed', e); });
+  }catch(e){ console.log('[META CAPI] store failed', e); }
 
   try{
     sessionStorage.setItem(firedKey, '1');
