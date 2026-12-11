@@ -120,29 +120,35 @@
     district: o.district || ''
   });
 
-  // ---- Meta Purchase ab server se jata hai (in_transit hone par) ----
-  // Browser pixel ka Purchase hata diya gaya hai, warna wo order ke samay
-  // pehle pahunch kar server wale ko dabaa deta tha (same eventID).
-  // Customer ki jankari (fbp/fbc/IP/browser) neeche CAPI ko bheji jaati hai.
-
-  // ---- Server-side Purchase via Meta Conversions API (no GTM, no browser pixel needed) ----
+  // ---- Meta Purchase: thank-you page par hi fire hota hai ----
+  // Step 1: browser signals (fbp/fbc/IP/UA) order row par save karo.
+  // Step 2: turant Purchase bhejo — dispatch ka intezaar nahi.
+  var CAPI_URL = 'https://oljqgaqgxypzvavimkye.supabase.co/functions/v1/meta-capi-purchase';
+  var CAPI_HEADERS = {
+    'Content-Type':'application/json',
+    'apikey':'sb_publishable_2Eidn71dnhfgUEb-VskzSg_Fvl1EjdJ',
+    'Authorization':'Bearer sb_publishable_2Eidn71dnhfgUEb-VskzSg_Fvl1EjdJ'
+  };
   try{
-    fetch('https://oljqgaqgxypzvavimkye.supabase.co/functions/v1/meta-capi-purchase',{
+    fetch(CAPI_URL,{
       method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'apikey':'sb_publishable_2Eidn71dnhfgUEb-VskzSg_Fvl1EjdJ',
-        'Authorization':'Bearer sb_publishable_2Eidn71dnhfgUEb-VskzSg_Fvl1EjdJ'
-      },
+      headers: CAPI_HEADERS,
       body: JSON.stringify({
         order_id: o.order_id,
+        mode: 'store',
         fbp: (document.cookie.match(/(?:^|; )_fbp=([^;]*)/)||[])[1] || '',
-        fbc: (document.cookie.match(/(?:^|; )_fbc=([^;]*)/)||[])[1] || '',
-        event_source_url: location.href
+        fbc: (document.cookie.match(/(?:^|; )_fbc=([^;]*)/)||[])[1] || ''
       })
     })
+    .then(function(){
+      return fetch(CAPI_URL,{
+        method:'POST',
+        headers: CAPI_HEADERS,
+        body: JSON.stringify({ order_id: o.order_id, mode: 'send', event_source_url: location.href })
+      });
+    })
     .then(function(r){ return r.json(); })
-    .then(function(j){ console.log('[META CAPI]', j); })
+    .then(function(j){ console.log('[META CAPI] sent', j); })
     .catch(function(e){ console.log('[META CAPI] failed', e); });
   }catch(e){ console.log('[META CAPI] failed', e); }
 
